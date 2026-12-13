@@ -7,13 +7,43 @@
 GPU shader-effects editor for video. Drop a video, drag effects onto a multi-lane
 timeline, tune each segment, preview live, export an MP4 for X / YouTube.
 
-- 133 effects (95 imported from SuperTool, 38 originals incl. 11 person-mask "Body" effects), audio-reactive to the video's own soundtrack
+- 135 effects (95 imported from SuperTool, 40 originals incl. 11 person-mask "Body" effects), audio-reactive to the video's own soundtrack
 - Subject masks baked on your GPU: green-screen key, auto person (RVM), click-to-select (SAM 2). Any effect can be scoped to the subject or the background
 - Real effect stacking: each lane feeds the next
 - Export: H.264 High, constant-quality, BT.709, fast start; source AAC copied untouched
   (other audio re-encoded to AAC-LC)
 - Everything runs in the browser on your GPU (Chrome/Edge). Optional Python render server
   (`server/`, ModernGL + ffmpeg/NVENC) renders the same effects for x264 quality or long jobs.
+
+## What's new (December 2026)
+
+- **Speaker Quake** (`core/speaker-quake`, Distort): bake a mask of the speakers, drop it on, and they move air on the
+  beat. The stacks swell and rattle on the drive, the cones churn with turbulence, the cone rims flash, and shockwave
+  rings that follow the speakers' shape ripple out through the air around them every beat.
+- **Color Splash** (`core/color-splash`, Light): paint splats burst on the hits (kick, snare or hat): a lumpy core,
+  tendrils ending in drops, flung droplets and drips, then a break-up into specks. A "paint" blend takes on the wall's
+  own light and shading. Scope it to the background to keep it off people.
+- **SAM 2 per shot**: a click-to-select bake can track one shot only (`params: {from, to}` in frames), so a single
+  object bakes in about a minute instead of tracking the whole video.
+- **Server colour fix**: server renders used to come out 1 to 1.5 levels darker than the source (swscale's fast
+  yuv/rgb path). Decode and encode now use `accurate_rnd + full_chroma_int`; restart the server to pick it up.
+
+## Dressing a music video: styles and notes
+
+[docs/STYLES.md](docs/STYLES.md) collects the recipes worked out on real music videos, with the reasoning behind each:
+
+- **SPICE** (the default): the video is good as is, effects are seasoning. Short additive accents that start on the
+  big bass hits, body glows on people, at most a few camera hits, nothing on the quiet parts, never a whole-shot
+  colour filter.
+- **ROCKS**, **DARK ROCK**, **SPLASH** and **BASS** variants: how camera shake, body glow colour and density change
+  with the genre (ghostly pale glows for hard rock, rainbow for pop, speaker effects for bass-heavy EDM).
+- A workflow for every style: shot map, librosa bass-hit analysis, RVM/SAM masks, a timeline written as a
+  generator script, auditioning each accent against the source frame, then measuring how much it changes the picture.
+
+[CLAUDE.md](CLAUDE.md) is the project's working notebook (it's written for Claude Code, which builds this project
+with its owner): architecture, locked design decisions, masking and server-render notes, and a dated log of every
+session with what went wrong and how it was fixed. Its "Driving the app" and "Known gaps / gotchas" sections are
+useful if you script the editor yourself or hit a strange result.
 
 ## Run
 

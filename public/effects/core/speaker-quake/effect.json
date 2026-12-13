@@ -1,0 +1,25 @@
+{
+  "id": "speaker-quake",
+  "name": "Speaker Quake",
+  "category": "Distort",
+  "description": "Makes masked speakers look like they are moving air: the stacks swell and rattle on the drive, the cones churn with turbulence, their rims light up, and shockwave rings that hug the speaker shape ripple out through the air around them. Bake a mask of the speakers (SAM 2) and pick it in Scope.",
+  "tags": ["speaker", "bass", "woofer", "turbulence", "shockwave", "pump", "mask"],
+  "kind": "filter",
+  "audio": true,
+  "needsMask": true,
+  "uniforms": {
+    "swell":      { "type": "float", "default": 14, "min": 0, "max": 60, "step": 0.5, "label": "swell (px @1080)", "description": "how far the speaker edges push out on a hit" },
+    "rattle":     { "type": "float", "default": 3, "min": 0, "max": 15, "step": 0.1, "label": "rattle (px)", "description": "fast vibration of the speakers on a hit" },
+    "turbulence": { "type": "float", "default": 7, "min": 0, "max": 40, "step": 0.5, "label": "cone turbulence (px)" },
+    "turbScale":  { "type": "float", "default": 9, "min": 1, "max": 40, "step": 0.5, "label": "turbulence scale" },
+    "air":        { "type": "float", "default": 5, "min": 0, "max": 30, "step": 0.5, "label": "air shimmer (px)", "description": "heat-haze wobble in the air next to the speakers" },
+    "reach":      { "type": "float", "default": 260, "min": 40, "max": 600, "step": 5, "label": "air reach (px)" },
+    "rings":      { "type": "float", "default": 0.8, "min": 0, "max": 3, "step": 0.01, "label": "shockwave light" },
+    "ringWarp":   { "type": "float", "default": 6, "min": 0, "max": 30, "step": 0.5, "label": "shockwave bend (px)" },
+    "ringCount":  { "type": "int", "default": 2, "min": 1, "max": 4, "label": "rings per beat" },
+    "rimGlow":    { "type": "float", "default": 1.2, "min": 0, "max": 4, "step": 0.01, "label": "rim glow" },
+    "colorA":     { "type": "color", "default": "#ff3bd0", "label": "colour A" },
+    "colorB":     { "type": "color", "default": "#36e0ff", "label": "colour B" },
+    "idle":       { "type": "float", "default": 0.12, "min": 0, "max": 1, "step": 0.01, "label": "idle motion", "description": "how much keeps moving between hits" }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "id": "color-splash",
+  "name": "Color Splash",
+  "category": "Light",
+  "description": "Paint splats burst out on the hits (kick, snare or hat): a lumpy core, tendrils ending in drops, flung droplets and drips, then they break up into specks and fade. Paint blend keeps the surface's light and shading; they keep away from the frame centre. Scope it to the background to keep it off people.",
+  "tags": [
+    "splash",
+    "paint",
+    "ink",
+    "splat",
+    "colour",
+    "burst",
+    "beat",
+    "multipass"
+  ],
+  "kind": "overlay",
+  "audio": true,
+  "passes": [
+    {
+      "name": "State",
+      "file": "state.glsl",
+      "channels": {
+        "iChannel0": "input",
+        "iChannel1": "State"
+      }
+    },
+    {
+      "name": "Image",
+      "file": "main.glsl",
+      "channels": {
+        "iChannel0": "input",
+        "iChannel1": "State"
+      }
+    }
+  ],
+  "uniforms": {
+    "colorA": {
+      "type": "color",
+      "default": "#ff2fd0",
+      "label": "colour A"
+    },
+    "colorB": {
+      "type": "color",
+      "default": "#22e8ff",
+      "label": "colour B"
+    },
+    "colorC": {
+      "type": "color",
+      "default": "#ff8a1f",
+      "label": "colour C"
+    },
+    "trigger": {
+      "type": "enum",
+      "options": [
+        "kick",
+        "snare",
+        "hat"
+      ],
+      "default": 0,
+      "label": "splash on",
+      "description": "which hits spawn a splash"
+    },
+    "threshold": {
+      "type": "float",
+      "default": 0.45,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "label": "hit threshold",
+      "description": "only hits stronger than this splash (higher = sparser)"
+    },
+    "cooldown": {
+      "type": "float",
+      "default": 0.4,
+      "min": 0,
+      "max": 3,
+      "step": 0.05,
+      "label": "cooldown s",
+      "description": "minimum seconds between splashes"
+    },
+    "perHit": {
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "label": "splats per hit"
+    },
+    "size": {
+      "type": "float",
+      "default": 0.16,
+      "min": 0.03,
+      "max": 0.5,
+      "step": 0.005,
+      "label": "size",
+      "description": "splat radius, share of the frame height"
+    },
+    "life": {
+      "type": "float",
+      "default": 1.6,
+      "min": 0.3,
+      "max": 5,
+      "step": 0.05,
+      "label": "life s"
+    },
+    "intensity": {
+      "type": "float",
+      "default": 0.8,
+      "min": 0,
+      "max": 2,
+      "step": 0.01,
+      "label": "intensity"
+    },
+    "opacity": {
+      "type": "float",
+      "default": 0.8,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "label": "paint opacity",
+      "description": "paint blend: how much the splat covers the surface"
+    },
+    "spikes": {
+      "type": "float",
+      "default": 8,
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "label": "tendrils"
+    },
+    "droplets": {
+      "type": "float",
+      "default": 0.6,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "label": "droplets"
+    },
+    "drips": {
+      "type": "float",
+      "default": 2,
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "label": "drips"
+    },
+    "rim": {
+      "type": "float",
+      "default": 0.5,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.01,
+      "label": "wet rim"
+    },
+    "glow": {
+      "type": "float",
+      "default": 0.5,
+      "min": 0,
+      "max": 2,
+      "step": 0.01,
+      "label": "glow",
+      "description": "soft light around each splat"
+    },
+    "ring": {
+      "type": "float",
+      "default": 0.5,
+      "min": 0,
+      "max": 1.5,
+      "step": 0.01,
+      "label": "shock ring"
+    },
+    "centerAvoid": {
+      "type": "float",
+      "default": 0.55,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "label": "keep off centre",
+      "description": "0 = anywhere, 1 = frame edges only"
+    },
+    "audioPush": {
+      "type": "float",
+      "default": 0.6,
+      "min": 0,
+      "max": 2,
+      "step": 0.01,
+      "label": "audio pulse",
+      "description": "live splats breathe with the segment's audio drive"
+    },
+    "blend": {
+      "type": "enum",
+      "options": [
+        "paint",
+        "screen",
+        "add"
+      ],
+      "default": 0,
+      "label": "blend",
+      "description": "paint = colour that takes the surface's light; screen/add = pure light"
+    }
+  }
+}

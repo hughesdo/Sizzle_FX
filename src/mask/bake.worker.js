@@ -351,13 +351,16 @@ async function bake(m) {
       emit(i, alpha);
       return next || prompt; // object lost: keep searching with the last good prompt
     };
+    // optional params.from / params.to (frames): track one shot only, the rest of the track stays empty
+    const lo0 = Math.max(0, p.from ?? 0), hi0 = Math.min(total, p.to ?? total);
     post({ type: "status", msg: "tracking forward…" });
     // forward: f0 .. end
     let prompt = { user: userPts };
     for await (const wc of sink.canvases(tsOf(f0, m) - 0.25 / m.fps)) {
       if (cancelled) throw new Error("cancelled");
       const i = idxOf(wc.timestamp, m);
-      if (i < f0 || i >= total) continue;
+      if (i >= hi0) break;
+      if (i < f0) continue;
       prompt = await step(imageData(wc.canvas), i, prompt);
       if (prompt.user && i > f0) delete prompt.user;
       if (i === f0) firstPrompt = prompt;
@@ -366,8 +369,8 @@ async function bake(m) {
     post({ type: "status", msg: "tracking backward…" });
     prompt = firstPrompt && !firstPrompt.user ? firstPrompt : prompt;
     const CH = 32;
-    for (let hi = f0; hi > 0; hi -= CH) {
-      const lo = Math.max(0, hi - CH), chunk = [];
+    for (let hi = f0; hi > lo0; hi -= CH) {
+      const lo = Math.max(lo0, hi - CH), chunk = [];
       for await (const wc of sink.canvases(tsOf(lo, m) - 0.25 / m.fps, tsOf(hi, m) - 0.25 / m.fps)) {
         const i = idxOf(wc.timestamp, m);
         if (i >= lo && i < hi) chunk.push({ i, img: imageData(wc.canvas) });

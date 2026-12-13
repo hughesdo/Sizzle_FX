@@ -18,3 +18,7 @@ demo/narration/*.wav
 
 # Don's Halloween music video (personal, never pushed)
 demo2/
+
+# local tooling
+__pycache__/
+.claude/

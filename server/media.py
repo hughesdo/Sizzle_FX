@@ -53,7 +53,9 @@ class Decoder:
 
     def __init__(self, path: Path, width: int, height: int, info: dict, log: Path):
         self.size = width * height * 3
-        vf = f"scale={width}:{height}:in_color_matrix={_matrix(info)}:in_range={'pc' if info.get('color_range') == 'pc' else 'tv'}:flags=bicubic,format=rgb24,vflip"
+        # accurate_rnd + full_chroma_int: without them swscale's fast yuv->rgb path came out ~1-1.5 levels DARK
+        # on every frame (measured 2026-12-05 on a 1080p BT.709 x264 source: -0.98/-1.51/-0.96 RGB vs an accurate decode)
+        vf = f"scale={width}:{height}:in_color_matrix={_matrix(info)}:in_range={'pc' if info.get('color_range') == 'pc' else 'tv'}:flags=bicubic+accurate_rnd+full_chroma_int,format=rgb24,vflip"
         self.log = open(log, "ab")
         self.p = subprocess.Popen([FFMPEG, "-v", "error", "-i", str(path), "-map", "0:v:0", "-fps_mode", "passthrough",
                                    "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
@@ -91,7 +93,7 @@ class Encoder:
         cmd = [FFMPEG, "-y", "-v", "error",
                "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", fps_fraction(fps), "-i", "-",
                "-i", str(source), "-map", "0:v:0", "-map", "1:a:0?",
-               "-vf", "vflip,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic,format=yuv420p",
+               "-vf", "vflip,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p",
                *vcodec, "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
                # NVENC ignores the flags above for primaries/transfer; write the VUI directly
                "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",

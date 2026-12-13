@@ -14,6 +14,27 @@ watches a live GPU preview, exports an MP4 that X/YouTube accept. Audio-reactive
 effects listen to the video's own audio. The effects library grows by dropping
 folders into `public/effects/` (no app changes).
 
+## DEFAULT when Don says "use Sizzle FX on <video>" (any wording: "trip it out", "dress it", "add FX")
+
+Don, 2026-11-01, on the "Adobe out TRIP" v2 cut: "Yes! Yes! That is awesome. Whatever you did there,
+that's it!" This is what he wants nearly every time unless he adds to it. Full recipe: `docs/STYLES.md`
+section SPICE. Reference build: `demo2/adobe/make_plan.py` (copy it as the starting point).
+
+**The video is good as is. The effects are spice.**
+1. Probe; contact sheet + scene cuts; shot map. librosa (py -3.11): RMS per 4 s (loud vs quiet), low-band
+   peak-pick = the big hits.
+2. Open the video in the app, bake RVM "people". SAM only for a hero object, baked over ONE shot
+   (`params: {from, to}`); dump its alpha and drop it if speckled.
+3. Write the plan as a generator script: short ADDITIVE accents that start on a big hit (1.5-5 s,
+   `audioBand: kick`, fade out ~1 s). Body FX on people (his favourite). Glow / star-glint thresholds for
+   bright things. At most 3 kick-zoom camera hits + a 0.4 s slice-glitch into each drop. Quiet parts: nothing.
+4. Never a whole-shot or whole-video colour filter (no hue-rotate, candy, trippy, psychedelic trails,
+   kaleido/twist/warp/slit-scan over a shot, no grade). That was v1 and he hated it: "washed out the original".
+5. Audition each accent next to the SOURCE frame (`demo2/tools/audition.js`, timeline emptied for the
+   source sheet). Cut anything that hazes, greys or hides the picture.
+6. Save as a named project, open `?project=<name>` in his browser with the servers in their own windows,
+   and leave it for his editing. Don't render unless asked.
+
 ## Locked decisions (2026-10-29, grilled with Don)
 
 | Topic | Decision |
@@ -70,7 +91,7 @@ Full spec in `docs/EFFECTS.md`.
       scope composite (waits on masks), history ring, multi-pass + texture-asset channels, live preview
 - [x] Phase 2 export: H.264 High + quantizer (CRF-like) w/ bitrate fallback, BT.709 tags, CFR timestamps,
       AAC copy / re-encode, fastStart, cancel, progress, timeline lock while rendering
-- [x] Phase 3 library: 95 SuperTool effects imported + 34 originals = 129. `core/` adds the full Timewarp
+- [x] Phase 3 library: 95 SuperTool effects imported + 34 originals = 129 (now 135 with color-splash, speaker-quake etc.). `core/` adds the full Timewarp
       post.glsl split (curved screen, smear, mirror echo, light bars, lens flare w/ follow-subject, lightning),
       slit-scan (15-frame history), thermal (mask = hot subject), bleach bypass, halation, chroma key with
       despill + backgrounds. Library cards show live thumbnails rendered from the user's own video
@@ -213,6 +234,35 @@ Full spec in `docs/EFFECTS.md`.
 - Tooling gotcha: ffmpeg `xstack` on canvas JPEGs (yuvj) crashed with heap corruption (0xC0000374, bash
   shows exit 127). Put `format=yuv420p` before `scale` in contact-sheet filters.
 
+## Driving the app from a session (learned 2026-11-06)
+
+- The Claude-in-Chrome extension browser got ERR_CONNECTION_REFUSED on localhost:5180, [::1]:5180 and even
+  127.0.0.1:8790 while curl worked: do not rely on it. Use `demo2/losing/d.py` (windowed Chrome on CDP port 9333,
+  profile demo2/losing/chrome-profile; `launch URL`, `js "expr"`, `jsf file.js`, `shot out.png`; imports Page from
+  demo/tools/cdp.py). Needs default `py` (3.13 has aiohttp, 3.11 does not). Vite listens on [::1] only.
+- Open a big video without the file dialog: copy it to Documents\Sizzle FX\Media\<name>__<size>.<ext>, write a minimal
+  Projects\<name>\project.sfx.json (version, video{name,size,lastModified(ms),duration,fps,width,height}, lanes,
+  segments [], media key, masks []), open `?project=<name>`. Bake: `__sfx.masks.bake('rvm', {name:'people'})`
+  (not awaited, poll `masks.job.progress`; ~17 fps, 3167 frames = 3 min). Save = click `#btn-save`.
+- RVM alpha on dark stylised figures is often SMOKY (soft grey, bubbles glued on). neon-outline reads the raw alpha
+  and its glow is a blurred copy, so smoke becomes coloured blobs. Check per-0.5 s area and solidity
+  (share of alpha>=220 among alpha>=30; clean runs here were 0.5-0.8, smoky < 0.3) and dump alpha sheets; also
+  area > 1% over a static scene can be a false positive (tree trunks). Only put body FX on clean runs. Cleanup that
+  worked: soft-threshold the alpha (smoothstep 90..190) in place on the frames in use via `track.setFrame`, then
+  `saveTrack` (OPFS) and save the project; the originals can be re-baked. Body effects ignore Scope choke/feather.
+- Dark figure on a dark busy background: RVM fails, SAM 2 works. Test with `masks.select(frame, points, level)` first
+  (dump alpha for levels 0/1/2; level 1 was right), then bake in a private Worker of `src/mask/bake.worker.js` with
+  `{type:'bake', provider:'sam2', params:{from,to}, prompt:{frameIndex, points, level}}` and collect `frame` messages
+  into memory instead of allocating a second 580 MB track; splice into the existing track with `track.setFrame`.
+  Re-running RVM the same way works too (`params:{downsample:1}`, pass a smaller `frames` to stop early).
+- `ProjectLibrary.save()` SKIPS mask files the project folder already has (`<id>.json` + `.bin.gz`). If you changed a
+  mask's pixels after the first save, move the project's `masks/` files aside before clicking save, else the old mask stays.
+- A glint/glow with a brightness threshold can be a silent no-op on dim shots (threshold .84 changed nothing on
+  several). Measure mean abs diff vs the empty-timeline source at the hit; tune thresholds until ~2-5.
+- `timeline.addLane()` ids are `L`+Date.now(): lanes created in one tight loop collide and MERGE into one lane
+  (camera hits + glitch ended up in one lane). `demo2/tools/audition.js` setPlan now de-duplicates ids; check
+  `new Set(lanes.map(l=>l.id)).size` after any scripted plan load.
+
 ## Open decisions
 
 - GitHub repo: https://github.com/hughesdo/Sizzle_FX is PUBLIC since 2026-10-31 (Don cleared the VIDEO2
@@ -280,3 +330,144 @@ END:   update Status checkboxes, Verified, Open decisions; add a dated line to t
   SAM 2 loads from Hugging Face (CORS ok, local 404 falls through in `pickUrl`). Verified on a local
   subpath build: 133 effects, texture effects, RVM bake 143/143, SAM select from HF. Git Bash mangles
   `SFX_BASE=/...` into a Windows path: prefix `MSYS_NO_PATHCONV=1` when building locally.
+- 2026-11-01 TRIP style (docs/STYLES.md) on Downloads\Adobe out.mp4: RVM "people" mask (4344 frames), 48-segment
+  9-lane plan from `demo2/adobe/make_plan.py`, auditioned + fixed, saved as project "Adobe out TRIP" and left
+  open for Don to edit. Not rendered.
+- 2026-11-01 Don: v1 TRIP "way too trippy, washed out the original". Remade as SPICE (docs/STYLES.md, now the
+  default rule for every style): 30 short additive accents on the big low hits, body FX on RVM, quiet parts
+  untouched. New: SAM bake takes `params.from/to` (frame range, src/mask/bake.worker.js) so one shot bakes in
+  ~1 min; "brain" mask baked that way (kept, unused: speckled). Project "Adobe out TRIP" saved, not rendered.
+- 2026-11-05 SPICE on Downloads\sizzle_e256d45659ab_This_one_1_chf3_iris3.mp4 (41.7s, 2560x1408@30, ~137 BPM),
+  Don's ask "go HARD on body rainbow outlines + a bit more audio reactive". RVM "people" (1258 frames). Plan
+  `demo2/sazzy/make_plan.py`: L1 neon-outline rainbow on people across every performer shot (audioPush 2.4,
+  audioBand kick), re-triggered on each big hit; skips the wide-stage planet shots (~18.5-22.8) where the RVM
+  mask grabs a ringed planet and the outline fills it into a rainbow disc. L2 silhouette-echo rainbow on the
+  two peaks (8.8, 33.2). L3 glow/star-glint on bright bulbs/sparkle. L4 3 kick-zooms, L5 2 slice tears. Saved
+  project "sazzy FX"; server x264 max render verified (full-decode clean, h264 High bt709, audio md5 = source)
+  and exported to Downloads\sazzy Fx.mp4 (141 MB).
+- 2026-11-06 SPICE (light) on Downloads\Losing It Attempt2.mp4 (132 s, 1280x704@24, ~129 BPM, abstract visualizer with
+  a dancer silhouette). Don's ask: "lightly ... mostly audio reactive and that first body outline with a glow pattern"
+  (read as body/neon-outline, rainbow + glow). Plan `demo2/losing/make_plan.py` (22 segments, 5 lanes): neon-outline
+  rainbow on the dancer ONLY where the RVM mask is a solid silhouette (42-44.2, 94.45-105.2), subject-aura on the 100.77
+  hit, 13 kick-driven glow / star-glint accents on the big hits (thresholds tuned by measuring mean diff vs source at
+  hit+0.1 s and +0.7 s, target ~2-5, purely additive), 3 kick-zooms (11.68, 55.91, 110.23), 2 slice tears. Project
+  "Losing It FX" saved (Media copy + crisped "people" mask) and left open at localhost:5180. Not rendered.
+  Lessons: see "Driving the app" gotchas below (smoky RVM alpha, duplicate lane ids, extension browser can't reach localhost).
+- 2026-11-06 Don: "your missing the body a little after 24 seconds, add a rainbow body outline there". The dancer there is
+  small and dark-on-dark, RVM (even downsample 1.0) loses her after ~25.2 s. Fix: SAM 2 baked over frames 576-664 (click
+  torso + hips at 24.6 s, level 1 = "part"; 28 s), spliced into the "people" track (`demo2/losing/sambake.js`,
+  `splice3.js`), smoothed (5-tap temporal + 3x3) and soft-thresholded. Outline there is `OUT_SMALL` (width 3, audioPush 1)
+  because the kick pump ballooned a 5 px line into a fat band on the thin arm. Roughest ~25.3-25.7 s where the source
+  is almost black. Plan now 24 segments; project re-saved.
+- 2026-11-10 "pass it on" (Downloads\sizzle_c1893409b7f4 pass it on.mp4, 223.5 s, 1280x704@24, 80 bpm, singer on psychedelic
+  mushroom scenes). Don's ask: ghost-glow body FX on the main guy + varied audio-reactive BACKGROUNDS, NOTHING shaking
+  (no kick-zoom / glitch / vibrate effects; st-color-cycle-2 vibrates, avoid). Done in the HOSTED build
+  (hughesdo.github.io/Sizzle_FX) in Don's real Chrome via Claude-in-Chrome, left open for him to export from the browser.
+  57 segments / 6 lanes: L1 bg looks per section (hue-rotate, edge-neon, color-waves, duotone, plasma, starfield, thermal),
+  L2 bg pattern overlays, L3 bg light accents, L4-6 body (subject-aura / rays, afterimage / silhouette-echo, rim-light), all bg
+  segments scope=background on the RVM "people" track. Plan source was in the session scratchpad (not kept); project not saved.
+  Lessons: (1) file_upload caps at 10 MB, so a big video went in via a throwaway localhost CORS server serving ONE hardlinked
+  file; Chrome shows a local-network permission prompt the user must Allow, fetch -> File -> #video-input change event.
+  (2) The HOSTED build is older than the working tree: SAM bake params.from/to are NOT in it (forward pass runs to the end of
+  the video); masks.cancel() deletes the track. Use A.masks._worker(), add a message listener, post the bake yourself and
+  terminate() after the frames you need, then people.setFrame() them in. (3) RVM missed the singer in the green keyboard shot
+  (144-155 s) after a no-person space scene; SAM 2 level 0 with torso + hair clicks fixed it.
+- 2026-11-10 "pass it on" v2 after Don's notes (too much, washed out, never ends): rebuilt as 31 segments in short MOMENTS
+  (6-10 s) with 2-2.5 s fade in/out, 3-20 s gaps of clean video, every effect blended down with seg.mix 0.3-0.8, one bg look at
+  a time. Lesson: never reassign `project.lanes` from the console (the page froze and reloaded, losing video + unsaved
+  mask edits); a reload restores the RVM track from OPFS, but splices done with setFrame are lost.
+- 2026-11-10 "pass it on" v2 SAVED as project "pass it on FX" after a PC crash lost the hosted-build session. Rebuilt in the LOCAL app:
+  video copied to Documents\Sizzle FX\Media, RVM "people" re-baked (5365 frames, ~3.7 min), SAM 2 keyboard-shot fix
+  (frames 3456-3714, level 0, clicks (.52,.64) + (.55,.20), `params:{from,to}` in a private worker) spliced in, then the 31-segment
+  plan applied and saved. Plan + helpers are now kept in `demo2/passiton/` (plan.js, fxhelp.js). Lane names: Backgrounds / Light
+  accents / Body glows / Body rays. Not rendered. Open: http://localhost:5180/?project=pass%20it%20on%20FX
+- 2026-11-15 SPICE (light) on Desktop\Don Apps\Sprokets\Sprokets Fist Pass Adobe Out.mp4 (192.5 s, 2560x1408@24, ~136 BPM, gothic hall,
+  blond + red-haired women). Don's ask: "a little rainbow ghost on bodies, mainly the blond girl ... touches, the whole video isn't
+  Sizzle FX'ed ... really tone down the kick shakes, sparse, far and few between". Plan `demo2/sprokets/make_plan.py` (14 segments,
+  3 lanes): L1 `silhouette-echo` rainbow ghost on RVM "people" (layers 5, spacing 3, opacity 0.42, mix 0.7, audioPush 0.3, kick) in 7
+  short moments (~43 s total: blond solo shots 24-28, 63.9-69.8, 112-119, 166.6-175.5; blond+red 44-49, 148.6-155.8; one red moment
+  52.5-57.5); L2 five glow / star-glint accents on big hits; L3 only TWO camera hits (29.21 and 131.82, zoom 0.03, shake 0.002, no
+  glitch). Opacity 0.55 / 4 layers at 0.32 were tested: 0.55 painted flat green blobs over moving arms, 0.32 vanished on still poses.
+  RVM people 4621 frames baked in ~4 min, solid on every shot used. Project "Sprokets FX PASS1" saved (media copy in Documents\Sizzle FX\Media),
+  left open at localhost:5180. Server render (auto = NVENC here, 35 fps, ~2.3 min) -> `Sprokets Fist Pass Adobe Out_FX_PASS1.mp4`
+  in the same folder: h264 High bt709, 4621/4621 frames, full-decode clean, AAC copy md5 = source, 614 MB.
+  Lessons: start vite + render server in their own windows with `Start-Process cmd /k`; d.py needs the page opened with `?project=`;
+  `masks.job` can't be JSON.stringified (use `masks.job.progress`); a finished render is also at server/_work/<job>/out.mp4, copy it
+  from there instead of saving the downloaded blob.
+- 2026-11-17 SPICE (dark hard-rock variant) on Downloads\sizzle_more_BOTS_THAN_AI_RTX_2x_HIGH_0.7_recavsr_1.5x_00001_.mp4.mp4 (231.9 s,
+  3840x2112 HEVC @24, ~100 BPM, AI-art rock video: guy with tall blond hair + red-haired woman, crying woman last 18 s). Don: "more kicks, it's
+  rock, just not all the time", body glow in GHOSTLY colours NOT rainbow (dark manly rock, last one was girly pop), ghostly trippy light chromatic
+  aberration, body glow ONLY on the guy (skip shots he shares with her), wavy water drop at the very very start only, dial the glow in and off,
+  NOTHING on the crying woman at the end. Plan `demo2/bots/make_plan.py` (34 segments, 6 lanes): L1 silhouette-echo palette "two colour"
+  (#bfeaff ice -> #9a8cff violet, opacity .34) on RVM people in the guy-solo shots only (19.8-23.6, 64-71.5, 82.6-91.5, 94-103, 1-2 s fades);
+  L2 rgb-split-clone (amount .011) inside them on hits; L3 8 short `rgb-split` accents (amount .0025, push .013); L4 st-ripple 0-3.4 s (amp .012;
+  larger pulled black slivers in at the frame edges, so a 0.03 baseZoom kick-zoom on L5 crops them); L5 14 kick-zooms (zoom .04-.07, shake .006)
+  on the big low hits at section changes; L6 two 0.4 s slice tears into the drops (134.4, 168.0). Last effect ends 209.8 s. RVM at 4K decode ran
+  ~6.5 fps (14 min). Project "More Bots Than AI FX" saved, left open at localhost:5180. Server NVENC social render (14.5 fps, 6.4 min) ->
+  `Downloads\sizzle_more_BOTS_THAN_AI_RTX_2x_HIGH_0.7_recavsr_1.5x_00001__Sizzle_FX.mp4` (1.58 GB, 54 Mbps: NVENC "social" at 4K is big;
+  re-encode for X): h264 High bt709, 5565/5565 frames, full-decode clean, AAC copy md5 = source.
+  Lessons: (1) `until ls server/_work/*/out.mp4` is true from OLD jobs, wait on GET /api/jobs/<id> state instead; the page's progress text
+  freezes while Chrome is a background window. (2) fxhelp save endpoint = Vite `/__dev/save` (test-media/_out), no extra server needed.
+  (3) Shot map from 1 fps contact sheets + 2-3 fps strips at the boundaries was enough to find solo vs shared shots.
+- 2026-11-18 Shadertoy side task (not the app): Don's "Checker Dreamscape" (shadertoy.com/view/sclczX) Buffer B never finished compiling in Chrome/ANGLE-D3D11 (no error, canvas black); QUALITY 0, min(iFrame,0) loop bounds and stubbing single render stages did NOT fix it, and my compile tests wedged the Chrome tab (GPU process). Then Don asked for orbs that roll on the floor waves: physics added to Buffer A (rows 6/7, gravity from floorH slope, orb-orb collisions, camera dodge, hard elliptical wall) and Buffer B reads the orb table through a one-line getOrb macro. Files + headless ModernGL test: `demo2/checker/` (bufferA.glsl, bufferB_hook.glsl, common.glsl). Verified natively (500 s sim, rough dt, wiped buffer, 33x gravity with no rim): no NaN, never outside the arena. NOT run inside Shadertoy. Lesson: do not run big shader compiles in Don's real Chrome; test GLSL with server/.venv moderngl instead.
+- 2026-11-18 Checker Dreamscape galaxies: old galaxy() only slid the arm phase (~250 s/turn, dust fixed) so nothing seemed to rotate. New `demo2/checker/galaxy_rotation.glsl` rotates the un-tilted disc (arms, dust, specks) with GALAXY_TURN 1.2 (~105 s/turn, trailing arms, measured 34.4 deg per 10 s in a headless render). Not yet pasted into Shadertoy.
+- 2026-11-20 NUTTY audio-reactive pass on "Waking Up" (FilmsAI HLS, 177 s, 1080x1080@24, ~136 BPM, GRAYSCALE eye-in-mandala, no people).
+  Don: "a little overboard esp audio reactive + glow on objects, colors, nutty, stack it high, wobble/shake allowed". Source is gray, so
+  colour IS the add here (deliberate exception to the SPICE no-colour-filter rule). Plan `demo2/waking/make_plan.py` (315 segments, 11 lanes):
+  colour looks (thermal / duotone / st-color-cycle / st-trippy) switched on the video's own shot cuts, glow + halation + edge-neon + star-glint
+  tinted per look, kick-triggered overlays (rings, rays, pulsing waves, spiral, starfield, light-leak), wobble (wave-distort / ripple / heat),
+  warp accents on 24 big hits (twist, barrel, kaleido, vortex, mirror, liquid), rgb-split, kick-zoom shake + heavy punches, slice / zoom-blur / flash.
+  Project "Waking Up FX" saved; server NVENC render 68 s -> `Downloads\Waking Up_Sizzle FX.mp4` (354 MB): h264 High bt709, 4200/4200 frames,
+  full-decode clean, AAC copy md5 = source. Lessons: (1) ffmpeg -i master.m3u8 -c copy stopped silently after 12 s of a 177 s HLS VOD (throttled
+  segments); curl each segment_NNN.ts with the fa_pt token then `ffmpeg -f concat -c copy` worked. (2) Stacked additive glows on a bright look
+  blow out to flat white: measure mean luma + % pixels >245 per audition frame (demo2/waking/metric.js) and keep clip < ~15%. duotone/thermal
+  `audioPush` slides the split point and whitens the whole frame on every hit (use ~0.1); per-look glow scale (GS in make_plan.py) fixed the rest;
+  st-vortex / st-liquid-splash / st-twist need low intensity. (3) The d.py Chrome must be launched with --disable-background-timer-throttling
+  --disable-renderer-backgrounding --disable-backgrounding-occluded-windows (demo2/waking/d.py), else the page sits hidden at "probing ...".
+  (4) server/start.bat's cmd window died silently once: start `server\.venv\Scripts\python -m uvicorn app:app --port 8790` directly with log
+  redirects. (5) Media key for a hand-made project = `<name without ext>__<size>.<ext>`.
+- 2026-12-05 SPLASH (new SPICE variant) on Digital Bone Head v3 (Desktop\Don Apps\Digital Bone Head, 236.88 s, 1920x1080@30, ~143.5 BPM,
+  vaporwave rooms + already heavy shader layers). Don: "audio reactive color splashes. No body glows. Something a little different than
+  normal but still sparsely hitting. Dial into the effect and then dial out ... additive, nothing detracting the quality". NEW effect
+  `core/color-splash` (2 passes): State pass keeps 8 splat slots in row 0 (age, seed, strength) and spawns one on a rising trigger
+  envelope (kick/snare/hat) above `threshold` after `cooldown`; Image pass draws a lumpy paint core + tapered tendrils with drops (smooth
+  union), flung droplets, drips, a shock ring, then a noise break-up. Blend "paint" takes the surface's own light (vivid on bright walls,
+  surface shows through) + glow; screen/add = pure light. Integer (uint) hash, no reversed smoothstep, no pow(0,..). Compiles 134/134 server.
+  Plan `demo2/dbh/make_plan.py`: 10 moments (~6-7 s, 29 % of the song) starting on librosa big low hits, fadeIn/fadeOut 1.5 s, lane 1 kick
+  splats (threshold .7, cooldown .5, size .2, life 2), lane 2 small snare splats (perHit 2) in the 5 loudest moments. Skipped: the room-shader
+  blanks, the full-screen kaleidoscope burst, quiet parts, the end shader. RVM "people" used ONLY as a keep-out (scope background): soft/smoky
+  alpha boosted (smoothstep 25..110), +-6 frame max, 2 px dilate, 2x box blur (stairs at the mask edge otherwise), 2 RVM gaps held from
+  neighbours (`demo2/dbh/boostmask.js`, `blurmask.js`). Project "Digital Bone Head v4 FX" saved, left open. Server x264 max render.
+  Lessons: (1) screen-blended splats on pastel walls looked like pale ghosts: a light-preserving paint blend fixed it. (2) Measure the hit
+  rate before choosing thresholds (this song has ~5 kicks/s; .75/.6 s cooldown = ~1 splat/s). (3) FIXED server colour bug: the decoder's
+  swscale `flags=bicubic` (no accurate_rnd/full_chroma_int) made EVERY server render ~1-1.5 levels darker than the source (v4 first render:
+  -1.1/-1.3/-1.1 RGB everywhere vs v3). `server/media.py` now uses `bicubic+accurate_rnd+full_chroma_int` for decode and encode; restart
+  uvicorn after the edit. Earlier server renders (sazzy, Sprokets, More Bots, Waking Up) carry that small darkening.
+  (4) A keep-out mask that "looks fine" on a 1 fps sheet still let paint onto him: the first full check (frames every 1 s
+  with |v4 - v3| outlined, `paintcheck.py` idea, then v3|v4 zooms) found paint on his hand+mic (123.5 s, 84.9 s), arm in a
+  dissolve (202.9 s) and hair wisps. Causes: RVM dropout 84.6-85.9 s, holes at hands, mask edge running along hands/mics,
+  missed raised arms. Fix = `demo2/dbh/holdmask84.js` (hold across the dropout), `robustmask.js` (fill holes, extend 20 px up
+  for hair/arms, +-12 frame max, dilate 3, blur r3 x2 so paint fades out near him) and `boxmask.js` (soft boxes where RVM
+  stays unreliable). Segment feather/choke barely help: the boosted mask edge is sharp, so 0.5/0.2/0.1 lines sit together.
+  (5) frameAt(t, warm) only reproduces the export's splats when warm covers the time since the segment start (state +
+  spawn counter); with warm 60 the page showed no splats where the render had one.
+  (6) Project save (ui/projects.js) skips a mask the project folder already has ("ids never change once baked"), so a
+  mask edited with setFrame + saveTrack only lands in the browser's storage. PUT the .bin.gz, .stats, then .json to
+  /api/projects/<name>/masks/ yourself (done for "Digital Bone Head v4 FX").
+- 2026-12-13 BASS (SPICE) on Downloads\V1_1080p48.mp4 + V2_1080p48.mp4 (169.6 s, 1920x1080@48, SAME song + audio, ~129 BPM, DJ D$).
+  Don: a couple of trippy audio-reactive body glows (esp. the ending), sparse, dial in/out; some bass wobbles/shakes, not many;
+  make the SPEAKERS scream audio reactive. NEW effect `core/speaker-quake` (needsMask): mask-shaped swell (gradient of a small
+  mask blur pushes the speaker edges out on the drive), per-frame rattle, fbm cone turbulence, air shimmer + shockwave rings
+  that travel outward along contours of a wide mask blur each beat (uBeat), cone-rim light from a luminance edge. 135/135 compile.
+  Speaker masks: SAM 2 tracking is useless across the V2 rooftop's hard cuts (~0.5 s) and one prompt with both stacks gives
+  noise; per-frame `masks.select(f, pts, 0)` with ONE stack per prompt (left / right points), max-combined, soft-thresholded,
+  minus people, centre strip zeroed (`demo2/bass/spkbake.js`, `spkclean.js`), ~2 frames/s. Plans: `demo2/bass/make_plan.py V1|V2`
+  (-> load_V1.js / load_V2.js, fxhelp + setPlan): 6 lanes, 6 kick-zooms + 2 st-bass-wobble-screen-shake + 3 tears per video,
+  ~9 glow/glint accents tuned to 2-6 mean diff, body: V2 motorbike echo, stage rgb clone, rooftop outline -> rot clones + echo
+  with speaker-quake over 133-151.6; V1 dance outline, bike pulse, ending decks rot -> echo -> rainbow outline, walking figure
+  160-165 ice outline + pulse clones (lighter quake on the studio speakers 45.7-57.3). Projects "V1 Bass FX" / "V2 Bass FX".
+  Server x264 max renders -> Downloads\V1_1080p48_FX.mp4, V2_1080p48_FX.mp4.
+  Lessons: (1) RVM alpha on the V1 walk (160-161.3) swallowed a backdrop cell; the outline traced it. Per-frame SAM select
+  prompted at the RVM centroid (+ a point 0.18 higher, negatives at x .15/.85) fixed it (`walksam.js`), then a 2 px closing.
+  (2) silhouette-echo is invisible on someone walking straight away from camera; use outline + pulse-clone there.
+  (3) Uniform named `floor` breaks the shader (shadows floor()); `pow(neg, 2.0)` is undefined, write z*z.
