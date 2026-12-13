@@ -109,5 +109,5 @@ Every segment gets its own buffers, so the same effect can be on the timeline tw
 - `pow(0.0, y)` can return NaN there, and one NaN in a sum blacks out the whole effect (compile-all
   still says "rendered"). Write `(1.0 - t) * (1.0 - t)` or `pow(max(x, 1e-6), y)` instead.
 - Don't name a uniform after a GLSL built-in (`length`, `step`, `mix`, `distance`...).
-- Check a new effect on real footage too (the audition sheet in demo2/tools/audition.js, or the app),
+- Check a new effect on real footage too (`sheet` in tools/fxhelp.js, or the app),
   not just compile-all's test pattern.

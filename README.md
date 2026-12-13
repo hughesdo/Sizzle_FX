@@ -40,10 +40,10 @@ timeline, tune each segment, preview live, export an MP4 for X / YouTube.
 - A workflow for every style: shot map, librosa bass-hit analysis, RVM/SAM masks, a timeline written as a
   generator script, auditioning each accent against the source frame, then measuring how much it changes the picture.
 
-[CLAUDE.md](CLAUDE.md) is the project's working notebook (it's written for Claude Code, which builds this project
-with its owner): architecture, locked design decisions, masking and server-render notes, and a dated log of every
-session with what went wrong and how it was fixed. Its "Driving the app" and "Known gaps / gotchas" sections are
-useful if you script the editor yourself or hit a strange result.
+[CLAUDE.md](CLAUDE.md) is the project's working guide (written for Claude Code, which builds this project with its
+owner): architecture, locked design decisions, masking and server-render notes, and the gotchas learned along the
+way. Its "Driving the app" section, with `tools/fxhelp.js` and `tools/sam-perframe.js`, covers scripting the editor
+from the browser console or over CDP.
 
 ## Run
 

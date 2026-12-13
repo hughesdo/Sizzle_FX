@@ -16,9 +16,13 @@ demo/out/
 demo/assets/*.mp4
 demo/narration/*.wav
 
-# Don's Halloween music video (personal, never pushed)
+# personal projects (never pushed)
 demo2/
 
 # local tooling
 __pycache__/
 .claude/
+
+# private project notes (never pushed)
+CLAUDE.local.md
+notes/
