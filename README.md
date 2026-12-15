@@ -93,3 +93,13 @@ Re-import SuperTool's effects with `npm run import-supertool`.
 - `npm test` registry + audio analysis
 - http://localhost:5180/tools/compile-all.html compiles and renders every effect
 - `tools/e2e.js` in-page end-to-end export test (see the header comment)
+
+## License (MIT + Beerware)
+
+[MIT](LICENSE). Fork it, hack it, rip out fal, bolt on whatever you want. Just keep my name in the LICENSE file.
+
+**The Beer Clause** (not legally binding, but morally sticky):
+
+- Build something cool on Sizzle FX? Give me a shoutout ([@OneHungLow](https://x.com/OneHungLow)). I want to see where this thing ends up.
+- If we ever meet and you think this stuff was worth it, you buy the beer. 🍺
+- If you make your first million off it, I'm owed one (1) Christmas card from the mansion. A photo of the pool is acceptable. I'll drink a beer and think of you fondly. Second million and up, we're even.
