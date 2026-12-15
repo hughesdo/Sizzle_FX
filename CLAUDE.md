@@ -72,7 +72,7 @@ Full spec in `docs/EFFECTS.md`.
       scope composite (waits on masks), history ring, multi-pass + texture-asset channels, live preview
 - [x] Phase 2 export: H.264 High + quantizer (CRF-like) w/ bitrate fallback, BT.709 tags, CFR timestamps,
       AAC copy / re-encode, fastStart, cancel, progress, timeline lock while rendering
-- [x] Phase 3 library: 95 SuperTool effects imported + 34 originals = 129 (now 135 with color-splash, speaker-quake etc.). `core/` adds the full Timewarp
+- [x] Phase 3 library: 95 SuperTool effects imported + 34 originals = 129 (now 136 with color-splash, speaker-quake, orb-shockwave etc.). `core/` adds the full Timewarp
       post.glsl split (curved screen, smear, mirror echo, light bars, lens flare w/ follow-subject, lightning),
       slit-scan (15-frame history), thermal (mask = hot subject), bleach bypass, halation, chroma key with
       despill + backgrounds. Library cards show live thumbnails rendered from the user's own video
@@ -233,6 +233,12 @@ Full spec in `docs/EFFECTS.md`.
   noise. Run `masks.select(frame, points, 0)` on every frame with ONE object per prompt and max-combine
   (`tools/sam-perframe.js`, ~2 frames/s on a 1080 Ti). The same trick, prompted at the RVM centroid, repairs a person
   where RVM swallows part of a busy backdrop.
+- Round hero objects (glass ball, planet, moon) on one continuous shot: skip SAM. A frame-to-frame circle fit (local (x,y,r)
+  search maximising the radial edge along the circumference, seeded at frame 0) tracked a 5681-frame orbit perfectly in ~3 min;
+  Hough circles alone latched onto wrong circles. Build the track in-page as anti-aliased disks: `new MaskTrack` + `setFrame` +
+  `masks.adopt`. `core/orb-shockwave` uses the mask's centroid + bbox height as the orb centre/radius.
+- Effects that launch something on the beat (rings) and then let it travel: scale it by `max(uAudio, uLevel)`, not uAudio alone;
+  the kick envelope has decayed before the ring is out and it reads as nothing.
 - A mask edited with `setFrame` renders immediately, but check: if a body effect still traces something odd, dump the
   alpha (it is usually soft grey "smoke" that outline/glow effects pick up; soft-threshold it).
 

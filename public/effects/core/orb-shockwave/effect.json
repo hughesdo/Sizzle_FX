@@ -1,0 +1,24 @@
+{
+  "id": "orb-shockwave",
+  "name": "Orb Shockwave",
+  "category": "Distort",
+  "description": "For a round hero object (a glass ball, planet, moon, disco ball): on the beat, refractive shockwave rings leave its edge and ripple out through the scene like a lens, splitting into a prism fringe, with a thin light on each ring and a halo that breathes around the object. Bake a mask of the object (SAM 2) and pick it in Scope; the object itself is left untouched.",
+  "tags": ["orb", "sphere", "planet", "shockwave", "refraction", "prism", "halo", "mask"],
+  "kind": "filter",
+  "audio": true,
+  "needsMask": true,
+  "uniforms": {
+    "refract":    { "type": "float", "default": 9, "min": 0, "max": 40, "step": 0.5, "label": "ring bend (px @1080)", "description": "how hard each ring bends the scene behind it" },
+    "dispersion": { "type": "float", "default": 0.6, "min": 0, "max": 2, "step": 0.01, "label": "prism split", "description": "red and blue bend by different amounts: rainbow fringes on the rings" },
+    "rings":      { "type": "float", "default": 0.35, "min": 0, "max": 2, "step": 0.01, "label": "ring light" },
+    "reach":      { "type": "float", "default": 3.2, "min": 1.2, "max": 8, "step": 0.05, "label": "reach (orb radii)", "description": "how far a ring travels before it dies" },
+    "ringWidth":  { "type": "float", "default": 0.12, "min": 0.02, "max": 0.5, "step": 0.005, "label": "ring width (orb radii)" },
+    "ringCount":  { "type": "int", "default": 1, "min": 1, "max": 4, "label": "rings per beat" },
+    "halo":       { "type": "float", "default": 0.35, "min": 0, "max": 2, "step": 0.01, "label": "halo", "description": "soft light hugging the outside of the object, pumped by the music" },
+    "haloWidth":  { "type": "float", "default": 0.18, "min": 0.02, "max": 1, "step": 0.005, "label": "halo width (orb radii)" },
+    "size":       { "type": "float", "default": 1.0, "min": 0.5, "max": 1.5, "step": 0.01, "label": "radius scale", "description": "radius = half the mask's height x this" },
+    "colorA":     { "type": "color", "default": "#9fe8ff", "label": "colour A" },
+    "colorB":     { "type": "color", "default": "#ffb36b", "label": "colour B" },
+    "idle":       { "type": "float", "default": 0.0, "min": 0, "max": 1, "step": 0.01, "label": "idle", "description": "how much rings show between hits" }
+  }
+}
